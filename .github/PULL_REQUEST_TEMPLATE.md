@@ -13,7 +13,7 @@ Closes #
 ## Definition of Done
 - [ ] Critères d'acceptation de l'issue automatisés et verts
 - [ ] Tests unitaires et d'intégration ajoutés ; couverture du code nouveau ≥ 80 %
-- [ ] Quality Gate SonarCloud passé (dette ≤ 5 %, duplication ≤ 3 %)
+- [ ] Statut « Indicateur 2 — SonarQube » vert (Quality Gate SonarQube Cloud : dette ≤ 5 %, duplication ≤ 3 %)
 - [ ] Aucune vulnérabilité critique ou haute (Trivy, CodeQL), aucun secret (gitleaks)
 - [ ] Endpoint protégé testé en 401 et 403
 - [ ] Métriques exposées (`/actuator/prometheus`) et logs avec `correlationId`
