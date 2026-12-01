@@ -56,7 +56,7 @@ Le workflow `cd.yml` s'active automatiquement dès que ces fichiers existent ; t
 
 | Nom | Type | Usage |
 |---|---|---|
-| `SONAR_TOKEN` | Secret | Analyse SonarQube Cloud et Quality Gate (job ignoré si absent) |
+| `SONAR_TOKEN` | Secret | Analyse SonarQube Cloud, Quality Gate et porte avant la production. Jamais sauté : sans ce secret, l'analyse échoue. Pas de copie dans les secrets Dependabot (les PR de Dependabot sont analysées par `sonar.yml` en `workflow_run`) |
 | `SONAR_ORGANIZATION` | Variable | Organisation SonarQube Cloud (défaut : `mbanzaroger`) |
 | `KUBE_CONFIG_PROD` | Secret d'environnement `production` | Accès au cluster de production (optionnel) |
 

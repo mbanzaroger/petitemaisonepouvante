@@ -4,6 +4,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 
 ## [Non publié]
 
+### Ajouté
+- Indicateur 2 mesuré par SonarQube Cloud (#32, action R-08) : 6 projets (5 services et site), Quality Gate bloquant à chaque PR et push, statut de commit « Indicateur 2 — SonarQube ». Analyse sans build à partir des artefacts de la CI (jar testé, classes de test, JaCoCo, lcov).
+- PR de Dependabot analysées sans leur donner de secret : `sonar.yml` en `workflow_run`, limité aux branches `dependabot/` du dépôt, sans exécuter le code de la PR.
+- Porte qualité avant la production (`release.yml` / `qualite`) : analyse de `main` pour le commit de la version, Quality Gate vert, dette ≤ 5 % et duplication ≤ 3 %.
+
+### Modifié
+- L'analyse SonarQube n'est plus ignorée sans jeton : elle échoue. Le plugin Maven non versionné est remplacé par l'action officielle épinglée par SHA.
+
 ### Sécurité
 - Image du site : nginx du paquet Alpine (1.30.8 au 01/12/2026) à la place de nginx.org 1.30.6 ; les 10 CVE de V-28 (4 critiques, 2 hautes dans l'image) sont corrigées, l'exception expirée le 26/11 est supprimée et la CI est débloquée. Modules nginx.org inutilisés et libxml2 retirés de l'image.
 

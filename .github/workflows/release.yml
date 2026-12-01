@@ -151,10 +151,68 @@ jobs:
           SBOM: sbom-${{ matrix.service }}-${{ env.TAG }}.spdx.json
         run: gh release upload "$TAG" "$SBOM" --clobber --repo "$GITHUB_REPOSITORY"
 
+  qualite:
+    name: Indicateur 2 — Quality Gate de la version
+    # Porte avant la production : la version ne part pas si l'analyse SonarQube Cloud de main pour CE commit
+    # n'existe pas, si son Quality Gate n'est pas vert ou si un seuil de l'indicateur 2 est dépassé.
+    needs: detect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: https://sonarcloud.io
+      PREFIXE_CLE: mbanzaroger_petitemaisonepouvante_
+      PROJETS: ${{ needs.detect.outputs.services }}
+      DETTE_MAX: "5"
+      DUPLICATION_MAX: "3"
+      ATTENTE_MAX_S: "1800"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+      - name: Analyse de main pour ce commit, Quality Gate et seuils
+        run: |
+          [ -n "$SONAR_TOKEN" ] || { echo "::error::Secret SONAR_TOKEN absent : la porte qualité ne peut pas être vérifiée"; exit 1; }
+          sha=$(git rev-parse HEAD)
+          api() { curl -fsS --oauth2-bearer "$SONAR_TOKEN" "$SONAR_HOST_URL/api/$1"; }
+          echo "| Projet | Analyse de $sha | Quality Gate | Dette (%) | Duplication (%) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          echec=0
+          for projet in $(jq -r '.[]' <<<"$PROJETS"); do
+            cle="${PREFIXE_CLE}${projet}"
+            # L'analyse de main est faite par la CI du push ; elle peut finir après la publication de la release.
+            debut=$(date +%s); trouvee=non
+            while [ $(( $(date +%s) - debut )) -lt "$ATTENTE_MAX_S" ]; do
+              if api "project_analyses/search?project=$cle&branch=main&ps=100" \
+                   | jq -e --arg s "$sha" 'any(.analyses[]; .revision == $s)' > /dev/null; then
+                trouvee=oui; break
+              fi
+              sleep 30
+            done
+            if [ "$trouvee" = non ]; then
+              echo "::error::$projet : aucune analyse SonarQube de main pour $sha"
+              echo "| $projet | absente | — | — | — |" >> "$GITHUB_STEP_SUMMARY"; echec=1; continue
+            fi
+            porte=$(api "qualitygates/project_status?projectKey=$cle&branch=main" | jq -r '.projectStatus.status')
+            mesures=$(api "measures/component?component=$cle&branch=main&metricKeys=sqale_debt_ratio,duplicated_lines_density")
+            dette=$(jq -r '[.component.measures[]|select(.metric=="sqale_debt_ratio")|.value][0] // "—"' <<<"$mesures")
+            dup=$(jq -r '[.component.measures[]|select(.metric=="duplicated_lines_density")|.value][0] // "—"' <<<"$mesures")
+            echo "| $projet | présente | $porte | $dette | $dup |" >> "$GITHUB_STEP_SUMMARY"
+            [ "$porte" = OK ] || { echo "::error::$projet : Quality Gate $porte"; echec=1; }
+            awk -v d="$dette" -v m="$DETTE_MAX" 'BEGIN { exit !(d != "—" && d+0 <= m+0) }' \
+              || { echo "::error::$projet : dette $dette % (seuil $DETTE_MAX %)"; echec=1; }
+            awk -v d="$dup" -v m="$DUPLICATION_MAX" 'BEGIN { exit !(d != "—" && d+0 <= m+0) }' \
+              || { echo "::error::$projet : duplication $dup % (seuil $DUPLICATION_MAX %)"; echec=1; }
+          done
+          exit "$echec"
+
   production:
     name: Mise en production (approbation requise)
-    needs: [detect, images, docs]
-    if: always() && needs.docs.result == 'success' && needs.images.result == 'success' && needs.detect.outputs.prerelease == 'false'
+    needs: [detect, images, docs, qualite]
+    if: >-
+      always() && needs.docs.result == 'success' && needs.images.result == 'success' &&
+      needs.qualite.result == 'success' && needs.detect.outputs.prerelease == 'false'
     runs-on: ubuntu-latest
     environment:
       name: production
