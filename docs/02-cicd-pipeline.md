@@ -54,7 +54,7 @@ Le déploiement en staging est un **workflow réutilisable** (`on: workflow_call
 
 Dans les deux cas, le résultat est publié en statut de commit **« Indicateur 2 — SonarQube »** (check exigé sur `develop` et `main`). Sur une PR, le Quality Gate porte sur le code modifié ; sur `develop` et `main`, le workflow vérifie aussi les seuils de l'indicateur 2 sur tout le code (dette ≤ 5 %, duplication ≤ 3 %). Avant la production, `release.yml` refuse une version si l'analyse de `main` pour son commit manque, si le Quality Gate n'est pas vert ou si un seuil est dépassé.
 
-Les 6 projets sont créés dans SonarQube Cloud par l'assistant « Setup a monorepo » (onglet Import JSON) à partir de `scripts/bootstrap/sonarqube-cloud-projets.json` ; l'analyse automatique n'existe pas pour un monorepo, seule l'analyse par la CI est utilisée.
+Les 6 projets sont créés dans SonarQube Cloud par l'assistant « Setup a monorepo » (onglet Import JSON) à partir de `scripts/bootstrap/sonarqube-cloud-projets.json` ; l'analyse automatique n'existe pas pour un monorepo, seule l'analyse par la CI est utilisée. Le workflow déclare `develop` et `release/*` comme branches longue durée (motif par défaut de SonarQube Cloud : `(branch|release)-.*`) : `develop` est ainsi mesurée sur tout son code, comme `main`.
 
 **Lanceur Maven** (`scripts/mvn.sh`, 20/11/2026) : la CI, la CD (Cucumber) et la release lancent Maven par ce script. Il utilise le Maven Wrapper du module (version figée) ; si la distribution du wrapper ne se télécharge pas après deux essais (« wget: Failed to fetch », CD du 20/11/2026), il se replie sur le Maven du runner et l'écrit en avertissement dans le résumé du workflow.
 
