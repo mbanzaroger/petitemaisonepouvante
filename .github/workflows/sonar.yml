@@ -217,8 +217,8 @@ jobs:
           if [ "$MODE" = pr ]; then
             # Une PR n'a de mesures que sur le code qu'elle modifie : le Quality Gate porte sur ce code nouveau.
             mesures=$(api "measures/component?component=$CLE&$portee&metricKeys=new_duplicated_lines_density,new_maintainability_rating,new_coverage")
-            dup=$(jq -r '[.component.measures[]|select(.metric=="new_duplicated_lines_density")|(.period.value // .value)][0] // "—"' <<<"$mesures")
-            couv=$(jq -r '[.component.measures[]|select(.metric=="new_coverage")|(.period.value // .value)][0] // "—"' <<<"$mesures")
+            dup=$(jq -r '[.component.measures[]|select(.metric=="new_duplicated_lines_density")|(.period.value // .periods[0].value // .value)][0] // "—"' <<<"$mesures")
+            couv=$(jq -r '[.component.measures[]|select(.metric=="new_coverage")|(.period.value // .periods[0].value // .value)][0] // "—"' <<<"$mesures")
             dette="code nouveau"
           else
             mesures=$(api "measures/component?component=$CLE&$portee&metricKeys=sqale_debt_ratio,duplicated_lines_density,coverage")
