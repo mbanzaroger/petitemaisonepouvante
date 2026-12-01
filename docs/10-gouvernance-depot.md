@@ -66,3 +66,9 @@ Le workflow `cd.yml` s'active automatiquement dès que ces fichiers existent ; t
 - `github-bootstrap.sh` : paramètres de sécurité, labels, jalons, issues, environnements, protections, releases (API REST, idempotent) ;
 - `kanban.sh` : kanban GitHub Projects (nécessite `gh auth refresh -s project`) ;
 - `issues/`, `releases/`, `labels.tsv`, `milestones.tsv` : données versionnées, relisibles en revue de code.
+
+SonarQube Cloud (hors du dépôt, une seule fois) :
+- **un seul projet** pour tout le dépôt, clé `mbanzaroger_petite-maison-epouvante`, recopiée dans la variable `SONAR_PROJECT_KEY` ;
+- **branche principale `main`** : un projet créé à la main reçoit `master`, que le scanner cherche en vain dans Git (« Could not find ref 'master' »). À renommer dans Project > Branches and pull requests avant la première analyse de `main`. Le job `sonar.yml` s'arrête avec ce message tant que la branche principale n'est pas `main` ;
+- **analyse automatique désactivée** (Administration > Analysis Method) : seule la CI envoie des analyses, avec la couverture ;
+- aucun second projet pour le même dépôt : un projet importé en double refait une analyse automatique, sans couverture, et fausse le suivi.

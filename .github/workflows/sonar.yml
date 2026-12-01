@@ -190,6 +190,19 @@ jobs:
             args="$args -Dsonar.branch.name=$BRANCHE -Dsonar.projectVersion=${version#v}"
           fi
           echo "args=$args" >> "$GITHUB_OUTPUT"
+      - name: Branche principale du projet SonarQube (doit être « main »)
+        env:
+          CLE: ${{ env.SONAR_PROJET }}
+        run: |
+          # Un projet créé à la main dans SonarQube Cloud a « master » pour branche principale : le scanner cherche alors
+          # une branche Git qui n'existe pas et la mesure du « code nouveau » est faussée sans aucune erreur visible.
+          principale=$(curl -fsS --retry 3 --oauth2-bearer "$SONAR_TOKEN" \
+            "$SONAR_HOST_URL/api/project_branches/list?project=$CLE" \
+            | jq -r '[.branches[] | select(.isMain)][0].name // empty')
+          if [ "$principale" != main ]; then
+            echo "::error::La branche principale du projet SonarQube « $CLE » est « ${principale:-inconnue} » au lieu de « main ». À renommer dans SonarQube Cloud : Project > Branches and pull requests (docs/10, section 6)."
+            exit 1
+          fi
       - name: Analyse SonarQube Cloud et attente du Quality Gate
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         with:
