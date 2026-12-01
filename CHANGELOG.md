@@ -5,7 +5,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 ## [Non publié]
 
 ### Ajouté
-- Indicateur 2 mesuré par SonarQube Cloud (#32, action R-08) : 6 projets (5 services et site), Quality Gate bloquant à chaque PR et push, statut de commit « Indicateur 2 — SonarQube ». Analyse sans build à partir des artefacts de la CI (jar testé, classes de test, JaCoCo, lcov).
+- Indicateur 2 mesuré par SonarQube Cloud (#32, action R-08) : un seul projet pour le dépôt (5 services et site), Quality Gate bloquant à chaque PR et push, statut de commit « Indicateur 2 — SonarQube ». Analyse sans build à partir des artefacts de la CI (jar testé, classes de test, JaCoCo, lcov).
 - PR de Dependabot analysées sans leur donner de secret : `sonar.yml` en `workflow_run`, limité aux branches `dependabot/` du dépôt, sans exécuter le code de la PR.
 - Porte qualité avant la production (`release.yml` / `qualite`) : analyse de `main` pour le commit de la version, Quality Gate vert, dette ≤ 5 % et duplication ≤ 3 %.
 
