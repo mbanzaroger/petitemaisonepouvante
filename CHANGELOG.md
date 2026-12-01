@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 
 ## [Non publié]
 
+### Sécurité
+- Image du site : nginx du paquet Alpine (1.30.8 au 01/12/2026) à la place de nginx.org 1.30.6 ; les 10 CVE de V-28 (4 critiques, 2 hautes dans l'image) sont corrigées, l'exception expirée le 26/11 est supprimée et la CI est débloquée. Modules nginx.org inutilisés et libxml2 retirés de l'image.
+
 ## [1.6.0] - 2026-11-20
 
 Demandes de la recette du 20/11/2026 : refonte de l'interface et images des produits (ADR-007). Inclut aussi la fiabilisation de la chaîne de livraison préparée pour une 1.5.1, jamais publiée.

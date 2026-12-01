@@ -16,21 +16,21 @@ ENV KEYCLOAK_URL=http://localhost:8080 \
     KEYCLOAK_REALM=pme \
     KEYCLOAK_CLIENT_ID=pme-web
 USER root
-# Correctifs publiés après l'image de base : paquets Alpine (brotli, curl, expat, musl, zlib… : Trivy, 16/11/2026)
-# et nginx lui-même depuis le dépôt officiel nginx.org (1.30.7 du 18/11/2026 : 10 CVE). La clé de signature du dépôt
-# est vérifiée par son empreinte SHA-512 (fichier versionné, même valeur que l'image officielle) avant d'être utilisée,
-# puis retirée. nginx et ses modules sont réinstallés sans version (l'image de base les fige dans /etc/apk/world, ce
-# qui empêche « apk upgrade » de les mettre à jour). Sans effet dès que l'image de base embarque les versions corrigées.
-COPY nginx/nginx_signing.rsa.pub.sha512 /tmp/
+# nginx du paquet Alpine (V-28, 01/12/2026) : le paquet nginx.org de l'image de base reste en 1.30.6, alors que le
+# paquet Alpine 1.30.7 corrige les 10 CVE du 18/11/2026. On garde l'image de base pour son nginx.conf non root
+# (port 8080, pid et fichiers temporaires dans /tmp) et ses scripts de démarrage (gabarits envsubst), sauvegardés
+# avant le changement de paquet puis restaurés. Les modules nginx.org (xslt, geoip, image-filter, njs) ne sont pas
+# utilisés : ils partent avec leurs dépendances (libxml2, libxslt). « apk upgrade » applique les correctifs Alpine.
 RUN apk upgrade --no-cache \
-    && wget -q -O /tmp/nginx_signing.rsa.pub https://nginx.org/keys/nginx_signing.rsa.pub \
-    && (cd /tmp && sha512sum -c nginx_signing.rsa.pub.sha512) \
-    && mv /tmp/nginx_signing.rsa.pub /etc/apk/keys/ \
-    && apk add --no-cache -X "https://nginx.org/packages/alpine/v$(grep -Eo '^[0-9]+\.[0-9]+' /etc/alpine-release)/main" \
-        $(apk info | grep '^nginx') \
-    && rm -f /etc/apk/keys/nginx_signing.rsa.pub /tmp/nginx_signing.rsa.pub.sha512 \
-    && rm -f /etc/nginx/conf.d/default.conf /usr/share/nginx/html/* \
-    && nginx -v
+    && cp /etc/nginx/nginx.conf /etc/nginx/mime.types /tmp/ \
+    && apk del --no-cache $(apk info | grep '^nginx') \
+    && apk add --no-cache 'nginx>=1.30.7' \
+    && cp /tmp/nginx.conf /tmp/mime.types /etc/nginx/ && rm -f /tmp/nginx.conf /tmp/mime.types \
+    && mkdir -p /etc/nginx/conf.d /var/log/nginx \
+    && ln -sf /dev/stdout /var/log/nginx/access.log && ln -sf /dev/stderr /var/log/nginx/error.log \
+    && rm -f /etc/nginx/conf.d/default.conf /etc/nginx/http.d/default.conf /usr/share/nginx/html/* \
+    && chown -R 101:0 /etc/nginx/conf.d && chmod -R g+w /etc/nginx/conf.d \
+    && nginx -v && nginx -V 2>&1 | tr ' ' '\n' | grep -q -- '--with-http_stub_status_module'
 COPY nginx/templates /etc/nginx/templates
 COPY nginx/pme-api /etc/nginx/pme-api
 COPY --from=build /app/dist /usr/share/nginx/html
