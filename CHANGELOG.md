@@ -9,6 +9,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 - PR de Dependabot analysées sans leur donner de secret : `sonar.yml` en `workflow_run`, limité aux branches `dependabot/` du dépôt, sans exécuter le code de la PR.
 - Porte qualité avant la production (`release.yml` / `qualite`) : analyse de `main` pour le commit de la version, Quality Gate vert, dette ≤ 5 % et duplication ≤ 3 %.
 
+### Corrigé
+- SonarQube Cloud : un seul projet pour le dépôt, `mbanzaroger_petitemaisonepouvante` (importé depuis GitHub, branche principale `main`). Le projet créé à la main, dont la branche principale `master` n'existait pas dans Git, est supprimé. `sonar.yml` vérifie que la branche principale du projet est `main` et s'arrête sinon ; la clé n'est plus une variable de dépôt ; la fiche 029 ne demande plus un projet par service.
+
 ### Modifié
 - L'analyse SonarQube n'est plus ignorée sans jeton : elle échoue. Le plugin Maven non versionné est remplacé par l'action officielle épinglée par SHA.
 
