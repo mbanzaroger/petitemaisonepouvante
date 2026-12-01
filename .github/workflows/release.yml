@@ -163,7 +163,7 @@ jobs:
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SONAR_HOST_URL: https://sonarcloud.io
-      CLE: ${{ vars.SONAR_PROJECT_KEY || 'mbanzaroger_petitemaisonepouvante' }}
+      CLE: ${{ vars.SONAR_PROJECT_KEY || 'mbanzaroger_petite-maison-epouvante' }}
       DETTE_MAX: "5"
       DUPLICATION_MAX: "3"
       ATTENTE_MAX_S: "1800"

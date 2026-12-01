@@ -24,7 +24,7 @@ permissions: {}
 env:
   SONAR_HOST_URL: https://sonarcloud.io
   SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || 'mbanzaroger' }}
-  SONAR_PROJET: ${{ vars.SONAR_PROJECT_KEY || 'mbanzaroger_petitemaisonepouvante' }}
+  SONAR_PROJET: ${{ vars.SONAR_PROJECT_KEY || 'mbanzaroger_petite-maison-epouvante' }}
   DETTE_MAX: "5"
   DUPLICATION_MAX: "3"
 
