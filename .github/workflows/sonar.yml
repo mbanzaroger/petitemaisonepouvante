@@ -1,0 +1,264 @@
+# Indicateur 2 (dette ≤ 5 %, duplication ≤ 3 %) : analyse SonarQube Cloud des 5 services et du site, Quality Gate
+# bloquant. L'analyse n'est jamais sautée ; deux déclenchements partagent la même logique :
+#   - appelé par ci.yml (workflow_call) pour les pushes et les PR ouvertes par une personne : le jeton est disponible ;
+#   - workflow_run, après la CI d'une PR de Dependabot. GitHub ne donne pas les secrets Actions aux runs de
+#     Dependabot et le projet ne crée pas de secret Dependabot (décision du 01/12/2026). L'analyse se fait donc ici,
+#     dans le contexte du dépôt, SANS exécuter le code de la PR : le scanner (version figée, signature vérifiée par
+#     l'action) lit les sources et les artefacts produits par la CI non privilégiée (classes compilées, couverture).
+#     Les fichiers de configuration Sonar de la PR sont supprimés : tous les paramètres viennent de ce workflow,
+#     qui est lu sur la branche par défaut (workflow_run).
+# Le résultat est publié en statut de commit « Indicateur 2 — SonarQube » sur le dernier commit de la PR.
+name: SonarQube
+
+on:
+  workflow_call:
+    secrets:
+      SONAR_TOKEN:
+        required: false
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+env:
+  SONAR_HOST_URL: https://sonarcloud.io
+  SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || 'mbanzaroger' }}
+  PREFIXE_CLE: mbanzaroger_petitemaisonepouvante_
+  DETTE_MAX: "5"
+  DUPLICATION_MAX: "3"
+
+jobs:
+  contexte:
+    name: Contexte de l'analyse
+    # workflow_run : seulement la CI terminée d'une PR de Dependabot ouverte depuis CE dépôt (une PR venue d'un fork
+    # où Dependabot serait actif est exclue : l'acteur seul ne suffit pas). Les autres runs appellent déjà ce workflow.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       startsWith(github.event.workflow_run.head_branch, 'dependabot/') &&
+       github.event.workflow_run.conclusion != 'cancelled')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run-id: ${{ steps.ctx.outputs.run_id }}
+      sha-analyse: ${{ steps.ctx.outputs.sha_analyse }}
+      sha-statut: ${{ steps.ctx.outputs.sha_statut }}
+      mode: ${{ steps.ctx.outputs.mode }}
+      pr: ${{ steps.ctx.outputs.pr }}
+      pr-branche: ${{ steps.ctx.outputs.pr_branche }}
+      pr-base: ${{ steps.ctx.outputs.pr_base }}
+      branche: ${{ steps.ctx.outputs.branche }}
+      projets: ${{ steps.ctx.outputs.projets }}
+    steps:
+      - name: Run de CI, commit analysé et mode (PR ou branche)
+        id: ctx
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENEMENT: ${{ github.event_name }}
+          WR_RUN: ${{ github.event.workflow_run.id }}
+          WR_SHA: ${{ github.event.workflow_run.head_sha }}
+          WR_BRANCHE: ${{ github.event.workflow_run.head_branch }}
+          WR_PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+          WR_BASE: ${{ github.event.workflow_run.pull_requests[0].base.ref }}
+          PR_NUMERO: ${{ github.event.pull_request.number }}
+          PR_TETE: ${{ github.event.pull_request.head.sha }}
+          PR_BRANCHE: ${{ github.head_ref }}
+          PR_BASE: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENEMENT" = workflow_run ]; then
+            [ -n "$WR_PR" ] || { echo "::error::PR de Dependabot introuvable pour le run $WR_RUN"; exit 1; }
+            run_id=$WR_RUN; sha_analyse=$WR_SHA; sha_statut=$WR_SHA
+            mode="pr"; pr=$WR_PR; pr_branche=$WR_BRANCHE; pr_base=$WR_BASE; branche=""
+          elif [ "$EVENEMENT" = pull_request ]; then
+            # Analyse du commit de fusion testé par la CI ; statut posé sur le dernier commit de la PR.
+            run_id=$GITHUB_RUN_ID; sha_analyse=$GITHUB_SHA; sha_statut=$PR_TETE
+            mode="pr"; pr=$PR_NUMERO; pr_branche=$PR_BRANCHE; pr_base=$PR_BASE; branche=""
+          else
+            run_id=$GITHUB_RUN_ID; sha_analyse=$GITHUB_SHA; sha_statut=$GITHUB_SHA
+            mode="branche"; pr=""; pr_branche=""; pr_base=""; branche=$GITHUB_REF_NAME
+          fi
+          # Projets à analyser : ceux dont la CI a produit les artefacts (jar des services, couverture du site).
+          projets=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts?per_page=100" \
+            --jq '[.artifacts[].name | select(startswith("jar-")) | ltrimstr("jar-")]
+                  + (if any(.artifacts[].name; . == "rapports-web-frontend") then ["web-frontend"] else [] end)
+                  | unique')
+          {
+            echo "run_id=$run_id"; echo "sha_analyse=$sha_analyse"; echo "sha_statut=$sha_statut"
+            echo "mode=$mode"; echo "pr=$pr"; echo "pr_branche=$pr_branche"; echo "pr_base=$pr_base"
+            echo "branche=$branche"; echo "projets=$projets"
+          } >> "$GITHUB_OUTPUT"
+          echo "Mode $mode, commit $sha_analyse, projets : $projets" >> "$GITHUB_STEP_SUMMARY"
+
+  analyse:
+    name: Analyse (${{ matrix.projet }})
+    needs: contexte
+    if: needs.contexte.outputs.projets != '[]' && needs.contexte.outputs.projets != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        projet: ${{ fromJSON(needs.contexte.outputs.projets || '[]') }}
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      PROJET: ${{ matrix.projet }}
+      MODE: ${{ needs.contexte.outputs.mode }}
+      PR: ${{ needs.contexte.outputs.pr }}
+      PR_BRANCHE: ${{ needs.contexte.outputs.pr-branche }}
+      PR_BASE: ${{ needs.contexte.outputs.pr-base }}
+      BRANCHE: ${{ needs.contexte.outputs.branche }}
+      SHA_STATUT: ${{ needs.contexte.outputs.sha-statut }}
+    steps:
+      - name: Jeton SonarQube Cloud présent
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::Secret SONAR_TOKEN absent : l'indicateur 2 ne peut pas être mesuré (docs/10). L'analyse n'est jamais sautée."
+            exit 1
+          fi
+      - name: Sources du commit analysé (lecture seule, sans identifiants persistés)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.contexte.outputs.sha-analyse }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: code
+      - name: Ignorer toute configuration Sonar présente dans les sources
+        run: find code \( -name sonar-project.properties -o -name .sonarcloud.properties \) -print -delete
+      - name: Classes compilées et dépendances (jar testé par la CI)
+        if: matrix.projet != 'web-frontend'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jar-${{ matrix.projet }}
+          path: livrables
+          run-id: ${{ needs.contexte.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - name: Classes de test et couverture JaCoCo
+        if: matrix.projet != 'web-frontend'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sonar-${{ matrix.projet }}
+          path: code/services/${{ matrix.projet }}/target
+          run-id: ${{ needs.contexte.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - name: Couverture Vitest (lcov)
+        if: matrix.projet == 'web-frontend'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rapports-web-frontend
+          path: code/frontend/coverage
+          run-id: ${{ needs.contexte.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - name: Paramètres de l'analyse
+        id: parametres
+        run: |
+          cle="${PREFIXE_CLE}${PROJET}"
+          version=$(git -C code describe --tags --abbrev=0 2>/dev/null || echo "0.0.0")
+          args="-Dsonar.projectKey=$cle -Dsonar.organization=$SONAR_ORGANIZATION -Dsonar.host.url=$SONAR_HOST_URL"
+          args="$args -Dsonar.sourceEncoding=UTF-8 -Dsonar.scm.revision=$SHA_STATUT"
+          args="$args -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600"
+          if [ "$PROJET" = web-frontend ]; then
+            base=code/frontend
+            test -f "$base/coverage/lcov.info" || { echo "::error::lcov.info absent pour le site"; exit 1; }
+            args="$args -Dsonar.sources=src -Dsonar.tests=src"
+            args="$args -Dsonar.exclusions=src/test/**,**/*.test.ts,**/*.test.tsx"
+            args="$args -Dsonar.test.inclusions=src/test/**,**/*.test.ts,**/*.test.tsx"
+            args="$args -Dsonar.coverage.exclusions=src/main.tsx,src/vite-env.d.ts"
+            args="$args -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info"
+          else
+            base=code/services/$PROJET
+            jar=$(find livrables -maxdepth 1 -name '*.jar' | head -n 1)
+            test -n "$jar" || { echo "::error::jar absent pour $PROJET"; exit 1; }
+            # Le jar Spring Boot contient les classes compilées et toutes les dépendances : aucun build ici.
+            mkdir -p extrait && unzip -q "$jar" 'BOOT-INF/*' -d extrait
+            mkdir -p "$base/target"
+            mv extrait/BOOT-INF/classes "$base/target/classes"
+            mv extrait/BOOT-INF/lib "$base/target/libs"
+            test -f "$base/target/site/jacoco/jacoco.xml" || { echo "::error::jacoco.xml absent pour $PROJET"; exit 1; }
+            args="$args -Dsonar.sources=src/main/java -Dsonar.tests=src/test/java -Dsonar.java.source=21"
+            args="$args -Dsonar.java.binaries=target/classes -Dsonar.java.libraries=target/libs/*.jar"
+            args="$args -Dsonar.java.test.binaries=target/test-classes -Dsonar.java.test.libraries=target/libs/*.jar"
+            args="$args -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml"
+            args="$args -Dsonar.coverage.exclusions=**/*Application.java"
+          fi
+          if [ "$MODE" = pr ]; then
+            args="$args -Dsonar.pullrequest.key=$PR -Dsonar.pullrequest.branch=$PR_BRANCHE -Dsonar.pullrequest.base=$PR_BASE"
+          else
+            args="$args -Dsonar.branch.name=$BRANCHE -Dsonar.projectVersion=${version#v}"
+          fi
+          { echo "base=$base"; echo "cle=$cle"; echo "args=$args"; } >> "$GITHUB_OUTPUT"
+      - name: Analyse SonarQube Cloud et attente du Quality Gate
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          projectBaseDir: ${{ steps.parametres.outputs.base }}
+          args: ${{ steps.parametres.outputs.args }}
+      - name: Indicateur 2 — mesures et seuils
+        if: always() && steps.parametres.outcome == 'success'
+        env:
+          CLE: ${{ steps.parametres.outputs.cle }}
+        run: |
+          if [ "$MODE" = pr ]; then portee="pullRequest=$PR"; else portee="branch=$BRANCHE"; fi
+          api() { curl -fsS --oauth2-bearer "$SONAR_TOKEN" "$SONAR_HOST_URL/api/$1"; }
+          porte=$(api "qualitygates/project_status?projectKey=$CLE&$portee" | jq -r '.projectStatus.status')
+          if [ "$MODE" = pr ]; then
+            # Une PR n'a de mesures que sur le code qu'elle modifie : le Quality Gate porte sur ce code nouveau.
+            mesures=$(api "measures/component?component=$CLE&$portee&metricKeys=new_duplicated_lines_density,new_maintainability_rating,new_coverage")
+            dup=$(jq -r '[.component.measures[]|select(.metric=="new_duplicated_lines_density")|(.period.value // .value)][0] // "—"' <<<"$mesures")
+            couv=$(jq -r '[.component.measures[]|select(.metric=="new_coverage")|(.period.value // .value)][0] // "—"' <<<"$mesures")
+            dette="code nouveau"
+          else
+            mesures=$(api "measures/component?component=$CLE&$portee&metricKeys=sqale_debt_ratio,duplicated_lines_density,coverage")
+            dette=$(jq -r '[.component.measures[]|select(.metric=="sqale_debt_ratio")|.value][0] // "—"' <<<"$mesures")
+            dup=$(jq -r '[.component.measures[]|select(.metric=="duplicated_lines_density")|.value][0] // "—"' <<<"$mesures")
+            couv=$(jq -r '[.component.measures[]|select(.metric=="coverage")|.value][0] // "—"' <<<"$mesures")
+          fi
+          lien="https://sonarcloud.io/summary/new_code?id=$CLE&$portee"
+          {
+            echo "### Indicateur 2 — $PROJET"
+            echo "| Quality Gate | Dette (%) | Duplication (%) | Couverture (%) | Détail |"
+            echo "|---|---|---|---|---|"
+            echo "| $porte | $dette | $dup | $couv | [SonarQube Cloud]($lien) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Indicateur 2 — $PROJET::Quality Gate $porte, dette $dette, duplication $dup, couverture $couv"
+          [ "$porte" = OK ] || { echo "::error::Quality Gate $porte pour $PROJET"; exit 1; }
+          # Sur develop et main, les seuils de l'indicateur 2 sont aussi vérifiés sur tout le code.
+          if [ "$MODE" = branche ]; then
+            awk -v d="$dette" -v m="$DETTE_MAX" 'BEGIN { exit !(d != "—" && d+0 <= m+0) }' \
+              || { echo "::error::Dette $dette % > $DETTE_MAX % (indicateur 2)"; exit 1; }
+            awk -v d="$dup" -v m="$DUPLICATION_MAX" 'BEGIN { exit !(d != "—" && d+0 <= m+0) }' \
+              || { echo "::error::Duplication $dup % > $DUPLICATION_MAX % (indicateur 2)"; exit 1; }
+          fi
+
+  statut:
+    name: Statut « Indicateur 2 — SonarQube »
+    needs: [contexte, analyse]
+    if: always() && needs.contexte.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Publier le statut sur le commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.contexte.outputs.sha-statut || github.event.workflow_run.head_sha }}
+          CONTEXTE: ${{ needs.contexte.result }}
+          ANALYSE: ${{ needs.analyse.result }}
+          LIEN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$CONTEXTE" = success ] && [ "$ANALYSE" = success ]; then
+            etat=success; texte="Quality Gate OK, dette ≤ 5 %, duplication ≤ 3 %"
+          elif [ "$CONTEXTE" = success ] && [ "$ANALYSE" = skipped ]; then
+            etat=failure; texte="Aucun artefact de CI à analyser (CI en échec ?)"
+          else
+            etat=failure; texte="Quality Gate ou seuil non tenu, ou analyse impossible"
+          fi
+          [ -n "$SHA" ] || { echo "::error::Commit inconnu, statut non publié"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state="$etat" -f context="Indicateur 2 — SonarQube" \
+            -f description="$texte" -f target_url="$LIEN" > /dev/null
+          echo "Statut « Indicateur 2 — SonarQube » : $etat ($texte)" >> "$GITHUB_STEP_SUMMARY"
+          [ "$etat" = success ]
