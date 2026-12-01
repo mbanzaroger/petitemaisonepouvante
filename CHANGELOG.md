@@ -4,6 +4,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 
 ## [Non publié]
 
+## [1.7.0] - 2026-12-01
+
+Indicateur 2 de la qualité (dette, duplication) mesuré par SonarQube Cloud, porte qualité avant la production et correctif de l'image du site, qui débloque la CI.
+
 ### Ajouté
 - Indicateur 2 mesuré par SonarQube Cloud (#32, action R-08) : un seul projet pour le dépôt (5 services et site), Quality Gate bloquant à chaque PR et push, statut de commit « Indicateur 2 — SonarQube ». Analyse sans build à partir des artefacts de la CI (jar testé, classes de test, JaCoCo, lcov).
 - PR de Dependabot analysées sans leur donner de secret : `sonar.yml` en `workflow_run`, limité aux branches `dependabot/` du dépôt, sans exécuter le code de la PR.
@@ -196,7 +200,8 @@ Demandes de la recette du 19/11/2026.
 - Cadrage technique v1.0, ADR-001 (microservices), schémas d'architecture, de CI/CD et de saga, backlog US1 à US5.
 - Infrastructure locale de développement (docker-compose) et squelette de CI.
 
-[Non publié]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.6.0...develop
+[Non publié]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.7.0...develop
+[1.7.0]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.4.0...v1.4.1
