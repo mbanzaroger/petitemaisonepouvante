@@ -117,7 +117,7 @@ jobs:
           skip-setup-trivy: true
       - name: Publier dans l'onglet Security
         if: always() && hashFiles('trivy-config.sarif') != '' && github.event.pull_request.head.repo.fork != true
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: trivy-config.sarif
           category: trivy-config
@@ -131,7 +131,7 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
           comment-summary-in-pr: on-failure
@@ -263,7 +263,7 @@ jobs:
           exit-code: "1"
       - name: SBOM (SPDX)
         if: steps.has.outputs.dockerfile == 'true'
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ steps.img.outputs.name }}:sha-${{ github.sha }}
           artifact-name: sbom-${{ matrix.service }}.spdx.json
@@ -384,7 +384,7 @@ jobs:
           trivyignores: .trivyignore.yaml
           exit-code: "1"
       - name: SBOM (SPDX)
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ steps.img.outputs.name }}:sha-${{ github.sha }}
           artifact-name: sbom-web-frontend.spdx.json
