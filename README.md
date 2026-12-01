@@ -75,9 +75,11 @@ cd infra && docker compose --profile app up -d --build
 # API : catalogue http://localhost:8081, commandes :8082, stock :8083, communauté :8084, éditions :8085 (ports liés à 127.0.0.1)
 # Keycloak http://localhost:8080 (admin / KEYCLOAK_ADMIN_PASSWORD) · RabbitMQ http://localhost:15672
 # Prometheus http://localhost:9090 · Grafana http://localhost:3000 (tableau de bord « PME — RED des microservices »)
+# Facultatif : SonarQube local http://localhost:9000, démarré et alimenté par scripts/sonar-local.sh (voir ci-dessous)
 ```
 Comptes de test du royaume `pme` (mots de passe dans `infra/.env`) : `alice` et `carol` (CUSTOMER), `bob` (sans rôle), `admin-pme` (ADMIN). Tout visiteur peut aussi créer son compte client (« Créer un compte ») ; après une mise à jour, recréer Keycloak une fois : `docker compose up -d --force-recreate keycloak`.
 Sans `--profile app`, seules les dépendances démarrent (pour lancer les services depuis l'IDE).
+**SonarQube en local (facultatif)** : `bash scripts/sonar-local.sh` démarre un serveur SonarQube Community Build sur le port 9000, construit les 5 services et le site avec leur couverture, puis y envoie l'analyse ; `--sans-tests` va plus vite sans couverture, `--arret` arrête le serveur. Le mot de passe de `admin` est `SONARQUBE_ADMIN_PASSWORD` dans `infra/.env`. Dans un Codespace, le port 9000 se retrouve dans l'onglet « Ports ». Ce serveur sert à explorer les résultats : la mesure de l'indicateur 2 reste celle de SonarQube Cloud, faite par la CI.
 Pour travailler sur le site : `cd frontend && npm ci && npm run dev` (http://localhost:5173, à la place du conteneur `web-frontend` ; voir [`frontend/README.md`](frontend/README.md)).
 
 **Dans un GitHub Codespace**, les conteneurs ne sont pas sur votre poste : `localhost` ne répond pas dans le navigateur. Le site passe alors par l'adresse publique du Codespace, et Keycloak est relayé par le site sur la même adresse :
