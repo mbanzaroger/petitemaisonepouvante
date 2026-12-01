@@ -131,7 +131,7 @@ services:
   # Édition Community : branche principale seulement. Remplir avec scripts/sonar-local.sh (mot de passe : SONARQUBE_ADMIN_PASSWORD).
   # Les paramètres Elasticsearch évitent de modifier vm.max_map_count, impossible dans un Codespace.
   sonarqube:
-    image: sonarqube:26.1.0.118079-community
+    image: sonarqube:26.10.0.133078-community
     profiles: ["sonar"]
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
