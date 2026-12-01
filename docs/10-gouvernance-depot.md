@@ -56,7 +56,6 @@ Le workflow `cd.yml` s'active automatiquement dès que ces fichiers existent ; t
 
 | Nom | Type | Usage |
 |---|---|---|
-| `SONAR_PROJECT_KEY` | Variable | Clé du projet SonarQube Cloud unique du dépôt (`mbanzaroger_petite-maison-epouvante`) |
 | `SONAR_TOKEN` | Secret | Analyse SonarQube Cloud, Quality Gate et porte avant la production. Jamais sauté : sans ce secret, l'analyse échoue. Pas de copie dans les secrets Dependabot (les PR de Dependabot sont analysées par `sonar.yml` en `workflow_run`) |
 | `SONAR_ORGANIZATION` | Variable | Organisation SonarQube Cloud (défaut : `mbanzaroger`) |
 | `KUBE_CONFIG_PROD` | Secret d'environnement `production` | Accès au cluster de production (optionnel) |
@@ -68,7 +67,7 @@ Le workflow `cd.yml` s'active automatiquement dès que ces fichiers existent ; t
 - `issues/`, `releases/`, `labels.tsv`, `milestones.tsv` : données versionnées, relisibles en revue de code.
 
 SonarQube Cloud (hors du dépôt, une seule fois) :
-- **un seul projet** pour tout le dépôt, clé `mbanzaroger_petite-maison-epouvante`, recopiée dans la variable `SONAR_PROJECT_KEY` ;
-- **branche principale `main`** : un projet créé à la main reçoit `master`, que le scanner cherche en vain dans Git (« Could not find ref 'master' »). À renommer dans Project > Branches and pull requests avant la première analyse de `main`. Le job `sonar.yml` s'arrête avec ce message tant que la branche principale n'est pas `main` ;
-- **analyse automatique désactivée** (Administration > Analysis Method) : seule la CI envoie des analyses, avec la couverture ;
-- aucun second projet pour le même dépôt : un projet importé en double refait une analyse automatique, sans couverture, et fausse le suivi.
+- **un seul projet** pour tout le dépôt : `mbanzaroger_petitemaisonepouvante`, **importé depuis GitHub**, ce qui reprend la branche principale `main` du dépôt. La clé est écrite dans `sonar.yml` et `release.yml` (aucune variable à tenir à jour) ;
+- **ne pas créer de projet à la main** : il reçoit `master` pour branche principale, que le scanner cherche en vain dans Git (« Could not find ref 'master' ») et qui fausse la mesure du code nouveau. Le job `sonar.yml` s'arrête avec un message tant que la branche principale n'est pas `main` ;
+- **analyse automatique désactivée** (Administration > Analysis Method) : seule la CI envoie des analyses, avec la couverture, et le scanner refuse l'envoi tant qu'elle est active ;
+- **aucun second projet pour le même dépôt** : il referait une analyse automatique, sans couverture, et fausserait le suivi.

@@ -24,7 +24,7 @@ permissions: {}
 env:
   SONAR_HOST_URL: https://sonarcloud.io
   SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || 'mbanzaroger' }}
-  SONAR_PROJET: ${{ vars.SONAR_PROJECT_KEY || 'mbanzaroger_petite-maison-epouvante' }}
+  SONAR_PROJET: mbanzaroger_petitemaisonepouvante
   DETTE_MAX: "5"
   DUPLICATION_MAX: "3"
 
@@ -196,9 +196,14 @@ jobs:
         run: |
           # Un projet créé à la main dans SonarQube Cloud a « master » pour branche principale : le scanner cherche alors
           # une branche Git qui n'existe pas et la mesure du « code nouveau » est faussée sans aucune erreur visible.
-          principale=$(curl -fsS --retry 3 --oauth2-bearer "$SONAR_TOKEN" \
-            "$SONAR_HOST_URL/api/project_branches/list?project=$CLE" \
-            | jq -r '[.branches[] | select(.isMain)][0].name // empty')
+          reponse=$(curl -sS --retry 3 --oauth2-bearer "$SONAR_TOKEN" -w '\n%{http_code}' \
+            "$SONAR_HOST_URL/api/project_branches/list?project=$CLE")
+          code=${reponse##*$'\n'}; corps=${reponse%$'\n'*}
+          if [ "$code" != 200 ]; then
+            echo "::error::Projet SonarQube « $CLE » introuvable ou inaccessible avec SONAR_TOKEN (HTTP $code). Le projet doit exister, importé depuis GitHub (docs/10, section 6)."
+            exit 1
+          fi
+          principale=$(jq -r '[.branches[] | select(.isMain)][0].name // empty' <<<"$corps")
           if [ "$principale" != main ]; then
             echo "::error::La branche principale du projet SonarQube « $CLE » est « ${principale:-inconnue} » au lieu de « main ». À renommer dans SonarQube Cloud : Project > Branches and pull requests (docs/10, section 6)."
             exit 1
