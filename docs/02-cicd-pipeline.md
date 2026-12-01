@@ -15,7 +15,7 @@ flowchart LR
         C3["Trivy fs<br/>SCA bloquant + IaC"]
         C4["Dependency Review<br/>PR"]
         C5["Maven verify<br/>unitaires, Testcontainers, Cucumber<br/>JaCoCo ≥ 80 %"]
-        C6["SonarQube Cloud (sonar.yml)<br/>6 projets, Quality Gate bloquant"]
+        C6["SonarQube Cloud (sonar.yml)<br/>1 projet : 5 services + site<br/>Quality Gate bloquant"]
         C7["Build image<br/>tag = sha"]
         C8["Trivy image<br/>bloquant"]
         C9["SBOM SPDX"]
@@ -54,7 +54,7 @@ Le déploiement en staging est un **workflow réutilisable** (`on: workflow_call
 
 Dans les deux cas, le résultat est publié en statut de commit **« Indicateur 2 — SonarQube »** (check exigé sur `develop` et `main`). Sur une PR et sur `develop`, le Quality Gate porte sur le code modifié ; sur `main`, le workflow vérifie aussi les seuils de l'indicateur 2 sur tout le code (dette ≤ 5 %, duplication ≤ 3 %). Avant la production, `release.yml` refuse une version si l'analyse de `main` pour son commit manque, si le Quality Gate n'est pas vert ou si un seuil est dépassé.
 
-Les 6 projets sont créés dans SonarQube Cloud par l'assistant « Setup a monorepo » (onglet Import JSON) à partir de `scripts/bootstrap/sonarqube-cloud-projets.json` ; l'analyse automatique n'existe pas pour un monorepo, seule l'analyse par la CI est utilisée. `main` est la branche principale dans SonarQube Cloud et la seule mesurée sur tout son code (seuils de l'indicateur 2 et porte de la release) ; `develop` et les PR sont mesurées sur leurs changements par rapport à `main`. En cas d'échec, le résumé du job liste les conditions non tenues du Quality Gate.
+**Un seul projet SonarQube** pour tout le dépôt (`mbanzaroger_petitemaisonepouvante`, importé depuis GitHub) : une seule analyse couvre les 5 services et le site, avec un seul Quality Gate et un seul résultat. L'analyse automatique de SonarQube Cloud est désactivée, seule l'analyse par la CI est utilisée. Deux classes techniques identiques dans chaque service (filtre de corrélation, conversion des rôles Keycloak) sont exclues du calcul de la duplication : duplication assumée entre microservices, sans bibliothèque partagée (ADR-001), dette suivie dans `docs/04`. `main` est la branche principale dans SonarQube Cloud et la seule mesurée sur tout son code (seuils de l'indicateur 2 et porte de la release) ; `develop` et les PR sont mesurées sur leurs changements par rapport à `main`. En cas d'échec, le résumé du job liste les conditions non tenues du Quality Gate.
 
 **Lanceur Maven** (`scripts/mvn.sh`, 20/11/2026) : la CI, la CD (Cucumber) et la release lancent Maven par ce script. Il utilise le Maven Wrapper du module (version figée) ; si la distribution du wrapper ne se télécharge pas après deux essais (« wget: Failed to fetch », CD du 20/11/2026), il se replie sur le Maven du runner et l'écrit en avertissement dans le résumé du workflow.
 
@@ -80,7 +80,7 @@ Les 6 projets sont créés dans SonarQube Cloud par l'assistant « Setup a monor
 | Accessibilité | axe-core (WCAG 2.2 A/AA, base du RGAA 4.1) sur 14 pages ou états, dont la page de connexion Keycloak, captures jointes au rapport | `cd.yml` (Playwright) | Oui (0 violation) | Utilisabilité (ISO 25010) |
 | Qualité web | Lighthouse 13.6.0 (bureau) sur 3 pages, rapports HTML en artefact | `cd.yml` | Oui (seuils par catégorie) | Performance (3), utilisabilité |
 | Règles d'alerte | `promtool check config` et `test rules` (`infra/monitoring/alerts.test.yml`) | `ci.yml` / `lint` | Oui | Fiabilité de la supervision |
-| Analyse statique | SonarQube Cloud : 5 services et site (6 projets), Quality Gate attendu, seuils vérifiés sur `develop` et `main` | `sonar.yml` (appelé par `ci.yml` / `sonar` ; `workflow_run` pour les PR de Dependabot) | Oui | 2 — dette ≤ 5 %, duplication ≤ 3 % |
+| Analyse statique | SonarQube Cloud : un projet pour le dépôt (5 services et site), Quality Gate attendu, seuils vérifiés sur `main` | `sonar.yml` (appelé par `ci.yml` / `sonar` ; `workflow_run` pour les PR de Dependabot) | Oui | 2 — dette ≤ 5 %, duplication ≤ 3 % |
 | Porte qualité de la version | Analyse SonarQube de `main` pour le commit de la release, Quality Gate et seuils de l'indicateur 2 | `release.yml` / `qualite` | Oui (avant la production) | 2 |
 | SAST | CodeQL `java-kotlin` (security-extended) | `codeql.yml` | Alertes dans Security | 4 |
 | Scan d'image | Trivy image | `ci.yml` / `image`, `release.yml` | Oui (critique, haute) | 4 |
@@ -94,7 +94,7 @@ Les 6 projets sont créés dans SonarQube Cloud par l'assistant « Setup a monor
 
 ## Choix d'outillage (écarts par rapport au cadrage initial)
 - **Trivy à la place d'OWASP Dependency-Check pour la SCA** : un seul outil couvre dépendances, images et IaC ; pas de clé NVD ; exécution en quelques secondes. Dependency-Check reste l'alternative évaluée dans l'expérimentation E2.
-- **SonarQube Cloud** (offre gratuite des projets open source pour un dépôt public) plutôt qu'un serveur SonarQube auto-hébergé : pas d'infrastructure à maintenir, et l'historique nécessaire au Quality Gate « code nouveau » est conservé. Un projet par composant (monorepo) : `mbanzaroger_petitemaisonepouvante_<service>` et `…_web-frontend`. L'analyse n'est **jamais sautée** : sans le secret `SONAR_TOKEN`, le job échoue.
+- **SonarQube Cloud** (offre gratuite des projets open source pour un dépôt public) plutôt qu'un serveur SonarQube auto-hébergé : pas d'infrastructure à maintenir, et l'historique nécessaire au Quality Gate « code nouveau » est conservé. Un seul projet pour le dépôt : `mbanzaroger_petitemaisonepouvante` (variable `SONAR_PROJECT_KEY` pour une autre clé). L'analyse n'est **jamais sautée** : sans le secret `SONAR_TOKEN`, le job échoue.
 - **CodeQL** ajouté : SAST natif GitHub, alertes centralisées dans l'onglet Security avec Trivy.
 - **Playwright + axe-core** pour le front-end plutôt que Cypress : navigateurs réels pilotés sans proxy, intégration axe officielle, rapport HTML autonome avec captures. Les traces Playwright ne sont pas conservées en CI, car elles enregistrent les valeurs saisies (mots de passe éphémères du staging).
 - **Actions épinglées par SHA de commit** : réponse directe à la compromission de `trivy-action` de mars 2026 (GHSA-69fq-xp46-6x23), où 76 tags de version ont été redirigés vers un code malveillant.

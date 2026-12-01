@@ -1,8 +1,0 @@
-[
-  { "projectKey": "mbanzaroger_petitemaisonepouvante_catalog-service", "projectName": "PME — catalog-service" },
-  { "projectKey": "mbanzaroger_petitemaisonepouvante_order-service", "projectName": "PME — order-service" },
-  { "projectKey": "mbanzaroger_petitemaisonepouvante_stock-service", "projectName": "PME — stock-service" },
-  { "projectKey": "mbanzaroger_petitemaisonepouvante_community-service", "projectName": "PME — community-service" },
-  { "projectKey": "mbanzaroger_petitemaisonepouvante_editorial-service", "projectName": "PME — editorial-service" },
-  { "projectKey": "mbanzaroger_petitemaisonepouvante_web-frontend", "projectName": "PME — site web" }
-]
