@@ -131,4 +131,4 @@ scripts/         configuration GitHub reproductible (issues, jalons, kanban, rel
 - [x] Images des produits, recherche et tri, refonte de l'interface (v1.6.0, ADR-007)
 - [ ] v2 : enchères, diffusion des productions Evil Ed ; v3 : projections en ligne du festival (ADR-006)
 - [ ] Répétitions chronométrées et vidéo de secours (#41)
-- [x] SonarQube Cloud, indicateur 2 (#32) : Quality Gate bloquant à chaque PR et push, porte avant la production
+- [x] SonarQube Cloud, indicateur 2 (#32, v1.7.0) : Quality Gate bloquant à chaque PR et push, porte avant la production
