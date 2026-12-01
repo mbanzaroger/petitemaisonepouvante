@@ -15,7 +15,7 @@
 | Secrets | gitleaks (historique complet sur lancement manuel) | Dépôt et historique | Chaque PR et push | 0 secret ; 2 faux positifs qualifiés dans `.gitleaksignore` (V-22) |
 | DAST | OWASP ZAP baseline (passif) + scan actif de l'API depuis le contrat OpenAPI, authentifié ; baseline du site depuis le 16/11/2026 | Staging déployé | Chaque déploiement | API, après corrections : 0 échec, 0 avertissement, 120 règles passées (V-03, V-04) ; site : 0 échec, 63 règles passées, 1 avertissement qualifié (V-25) et 4 alertes informatives qualifiées |
 | Charge et volume | JMeter : palier nominal et palier de stress | Staging déployé | À la demande | p95 7 ms au nominal ; 1 904 req/s acceptées sans plafond sur le catalogue (V-11) |
-| Qualité | SonarQube Cloud | Code des 5 services et du site | Chaque PR et push, avant la production | Actif depuis le 01/12/2026 : Quality Gate vert sur les 6 projets (V-20 corrigé) |
+| Qualité | SonarQube Cloud | Code des 5 services et du site | Chaque PR et push, avant la production | Actif depuis le 01/12/2026 : un projet pour le dépôt, Quality Gate bloquant (V-20 corrigé) |
 | Revue manuelle | Modèle STRIDE (`docs/05`), configuration, pipeline | Ensemble du système | Jalon J4 | Constats V-02, V-10, V-12 à V-14, V-17 à V-19, V-23, V-24 |
 | Site web (16/11/2026) | ESLint `jsx-a11y`, Vitest, Playwright (en-têtes, stockage, rôles), axe-core, ZAP baseline du site, Trivy (lockfile npm et image nginx) | SPA et image `web-frontend` | Chaque PR et chaque déploiement | Constats V-25 à V-27 (§7) |
 
@@ -61,7 +61,7 @@ Sévérité *outil* : celle du scanner ou de la règle. Sévérité *retenue* : 
 | V-17 | Client `pme-tests` à mot de passe direct (jetons de 15 min en staging) présent dans le royaume | Revue manuelle | A07 | — → **Haute** si présent en production | Nulle en staging ; élevée en production (contournement de l'authentification forte) | À traiter (R-02), **bloquant pour la production** |
 | V-18 | Journal d'audit sans identifiant du client (exigence STRIDE « répudiation » non tenue) | Revue manuelle | A09 | — → Moyenne | Sans objet | **Corrigé** : le log de création porte le *subject* Keycloak (pseudonyme) |
 | V-19 | Alertes reçues par Alertmanager mais routées vers personne | Revue manuelle | A09 | — → Moyenne | Sans objet : détection sans réaction | À traiter (R-07) |
-| V-20 | Quality Gate SonarQube Cloud inactif (indicateur 2 non mesuré) | Revue manuelle | — | — → Moyenne | Sans objet (processus) | **Corrigé le 01/12/2026** (R-08, PR #139 à #142) : Quality Gate bloquant sur les 6 projets, cas 5 de E2 bloqué |
+| V-20 | Quality Gate SonarQube Cloud inactif (indicateur 2 non mesuré) | Revue manuelle | — | — → Moyenne | Sans objet (processus) | **Corrigé le 01/12/2026** (R-08, PR #139 à #142) : Quality Gate bloquant sur le projet du dépôt, cas 5 de E2 bloqué |
 | V-21 | Bases de données et Keycloak : UID/GID ≤ 10000, CPU non limité | Trivy KSV-0020, KSV-0021, KSV-0011 | A05 | Basse | Faible | À traiter (R-10) |
 | V-22 | Identifiants de développement par défaut dans l'historique Git (premier docker compose) | gitleaks (scan complet) | A07 | — → Basse | Nulle : jamais utilisés hors du poste, remplacés par des secrets générés (#61) | Risque accepté (historique conservé) |
 | V-23 | Durée de conservation des commandes non définie | Revue (RGPD art. 5.1.e) | — | — → Moyenne | Sans objet (conformité) | À traiter (R-09) |
