@@ -4,6 +4,24 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 
 ## [Non publié]
 
+## [1.7.0] - 2026-12-01
+
+Indicateur 2 de la qualité (dette, duplication) mesuré par SonarQube Cloud, porte qualité avant la production et correctif de l'image du site, qui débloque la CI.
+
+### Ajouté
+- Indicateur 2 mesuré par SonarQube Cloud (#32, action R-08) : un seul projet pour le dépôt (5 services et site), Quality Gate bloquant à chaque PR et push, statut de commit « Indicateur 2 — SonarQube ». Analyse sans build à partir des artefacts de la CI (jar testé, classes de test, JaCoCo, lcov).
+- PR de Dependabot analysées sans leur donner de secret : `sonar.yml` en `workflow_run`, limité aux branches `dependabot/` du dépôt, sans exécuter le code de la PR.
+- Porte qualité avant la production (`release.yml` / `qualite`) : analyse de `main` pour le commit de la version, Quality Gate vert, dette ≤ 5 % et duplication ≤ 3 %.
+
+### Corrigé
+- SonarQube Cloud : un seul projet pour le dépôt, `mbanzaroger_petitemaisonepouvante` (importé depuis GitHub, branche principale `main`). Le projet créé à la main, dont la branche principale `master` n'existait pas dans Git, est supprimé. `sonar.yml` vérifie que la branche principale du projet est `main` et s'arrête sinon ; la clé n'est plus une variable de dépôt ; la fiche 029 ne demande plus un projet par service.
+
+### Modifié
+- L'analyse SonarQube n'est plus ignorée sans jeton : elle échoue. Le plugin Maven non versionné est remplacé par l'action officielle épinglée par SHA.
+
+### Sécurité
+- Image du site : nginx du paquet Alpine (1.30.8 au 01/12/2026) à la place de nginx.org 1.30.6 ; les 10 CVE de V-28 (4 critiques, 2 hautes dans l'image) sont corrigées, l'exception expirée le 26/11 est supprimée et la CI est débloquée. Modules nginx.org inutilisés et libxml2 retirés de l'image.
+
 ## [1.6.0] - 2026-11-20
 
 Demandes de la recette du 20/11/2026 : refonte de l'interface et images des produits (ADR-007). Inclut aussi la fiabilisation de la chaîne de livraison préparée pour une 1.5.1, jamais publiée.
@@ -182,7 +200,8 @@ Demandes de la recette du 19/11/2026.
 - Cadrage technique v1.0, ADR-001 (microservices), schémas d'architecture, de CI/CD et de saga, backlog US1 à US5.
 - Infrastructure locale de développement (docker-compose) et squelette de CI.
 
-[Non publié]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.6.0...develop
+[Non publié]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.7.0...develop
+[1.7.0]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/mbanzaroger/petitemaisonepouvante/compare/v1.4.0...v1.4.1

@@ -56,7 +56,7 @@ Référencer l'issue dans le corps (`Closes #25`) pour que le kanban passe la ca
 ## 4. Pull requests et revue
 - Le modèle de PR (`.github/PULL_REQUEST_TEMPLATE.md`) reprend la *Definition of Done*.
 - La CI (`CI / Résultat CI`) doit être verte avant la fusion.
-- Projet individuel : la revue par un pair est remplacée par une **auto-revue outillée** (grille de revue sécurité du modèle de PR, revue de code automatisée CodeQL et SonarCloud). En équipe, une approbation est exigée (voir `docs/05-cycle-devsecops.md`).
+- Projet individuel : la revue par un pair est remplacée par une **auto-revue outillée** (grille de revue sécurité du modèle de PR, revue de code automatisée CodeQL et SonarQube Cloud). En équipe, une approbation est exigée (voir `docs/05-cycle-devsecops.md`).
 - Fusion en *squash* sur `develop`, *merge commit* de `develop` vers `main` pour conserver l'historique de release.
 
 ## 5. Versions, tags et releases (SemVer)
