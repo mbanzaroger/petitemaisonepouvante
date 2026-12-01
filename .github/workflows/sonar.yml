@@ -192,17 +192,6 @@ jobs:
             args="$args -Dsonar.branch.name=$BRANCHE -Dsonar.projectVersion=${version#v}"
           fi
           { echo "base=$base"; echo "cle=$cle"; echo "args=$args"; } >> "$GITHUB_OUTPUT"
-      - name: develop et release/* en branches longue durée (GitFlow)
-        # Réglage de projet SonarQube Cloud (motif par défaut : (branch|release)-.*). Il doit précéder la première
-        # analyse de develop, sinon develop reste une branche courte, mesurée seulement sur ses changements.
-        if: needs.contexte.outputs.mode == 'branche'
-        env:
-          CLE: ${{ steps.parametres.outputs.cle }}
-        run: |
-          curl -fsS --oauth2-bearer "$SONAR_TOKEN" -X POST "$SONAR_HOST_URL/api/settings/set" \
-            --data-urlencode "component=$CLE" --data-urlencode "key=sonar.branch.longLivedBranches.regex" \
-            --data-urlencode "value=develop|release/.*" \
-            || echo "::warning::Motif des branches longue durée non appliqué à $CLE (droit d'administration du projet ?)"
       - name: Analyse SonarQube Cloud et attente du Quality Gate
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         with:
@@ -215,12 +204,21 @@ jobs:
         run: |
           if [ "$MODE" = pr ]; then portee="pullRequest=$PR"; else portee="branch=$BRANCHE"; fi
           api() { curl -fsS --oauth2-bearer "$SONAR_TOKEN" "$SONAR_HOST_URL/api/$1"; }
-          porte=$(api "qualitygates/project_status?projectKey=$CLE&$portee" | jq -r '.projectStatus.status')
+          # Le statut peut être encore « NONE » quelques secondes après la fin du traitement de l'analyse.
+          for _ in 1 2 3 4 5 6; do
+            statut=$(api "qualitygates/project_status?projectKey=$CLE&$portee")
+            porte=$(jq -r '.projectStatus.status' <<<"$statut")
+            [ "$porte" != NONE ] && break
+            sleep 10
+          done
+          # Conditions non tenues, pour savoir quoi corriger sans ouvrir SonarQube Cloud.
+          conditions=$(jq -r '.projectStatus.conditions[]? | select(.status == "ERROR")
+            | "- \(.metricKey) : \(.actualValue // "?") (seuil \(.comparator) \(.errorThreshold))"' <<<"$statut")
           if [ "$MODE" = pr ]; then
             # Une PR n'a de mesures que sur le code qu'elle modifie : le Quality Gate porte sur ce code nouveau.
             mesures=$(api "measures/component?component=$CLE&$portee&metricKeys=new_duplicated_lines_density,new_maintainability_rating,new_coverage")
-            dup=$(jq -r '[.component.measures[]|select(.metric=="new_duplicated_lines_density")|(.period.value // .value)][0] // "—"' <<<"$mesures")
-            couv=$(jq -r '[.component.measures[]|select(.metric=="new_coverage")|(.period.value // .value)][0] // "—"' <<<"$mesures")
+            dup=$(jq -r '[.component.measures[]|select(.metric=="new_duplicated_lines_density")|(.period.value // .periods[0].value // .value)][0] // "—"' <<<"$mesures")
+            couv=$(jq -r '[.component.measures[]|select(.metric=="new_coverage")|(.period.value // .periods[0].value // .value)][0] // "—"' <<<"$mesures")
             dette="code nouveau"
           else
             mesures=$(api "measures/component?component=$CLE&$portee&metricKeys=sqale_debt_ratio,duplicated_lines_density,coverage")
@@ -234,11 +232,14 @@ jobs:
             echo "| Quality Gate | Dette (%) | Duplication (%) | Couverture (%) | Détail |"
             echo "|---|---|---|---|---|"
             echo "| $porte | $dette | $dup | $couv | [SonarQube Cloud]($lien) |"
+            if [ -n "$conditions" ]; then echo; echo "Conditions non tenues :"; echo "$conditions"; fi
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$conditions" ]; then echo "Conditions non tenues ($PROJET) :"; echo "$conditions"; fi
           echo "::notice title=Indicateur 2 — $PROJET::Quality Gate $porte, dette $dette, duplication $dup, couverture $couv"
           [ "$porte" = OK ] || { echo "::error::Quality Gate $porte pour $PROJET"; exit 1; }
-          # Sur develop et main, les seuils de l'indicateur 2 sont aussi vérifiés sur tout le code.
-          if [ "$MODE" = branche ]; then
+          # Sur main (branche principale dans SonarQube Cloud), les seuils de l'indicateur 2 sont aussi vérifiés sur
+          # tout le code ; les autres branches sont mesurées sur leurs changements par rapport à main.
+          if [ "$MODE" = branche ] && [ "$BRANCHE" = main ]; then
             awk -v d="$dette" -v m="$DETTE_MAX" 'BEGIN { exit !(d != "—" && d+0 <= m+0) }' \
               || { echo "::error::Dette $dette % > $DETTE_MAX % (indicateur 2)"; exit 1; }
             awk -v d="$dup" -v m="$DUPLICATION_MAX" 'BEGIN { exit !(d != "—" && d+0 <= m+0) }' \
