@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 
 ## [Non publié]
 
+### Corrigé
+- CD de staging : réessais à l'installation de Chromium pour Playwright, dont l'échec (miroirs Ubuntu du runner qui expirent) faisait tomber le CD avant tout test.
+
 ## [1.7.0] - 2026-12-01
 
 Indicateur 2 de la qualité (dette, duplication) mesuré par SonarQube Cloud, porte qualité avant la production et correctif de l'image du site, qui débloque la CI.
