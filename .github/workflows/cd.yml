@@ -131,7 +131,14 @@ jobs:
           SITE_URL: https://app.pme.local:8443
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright install --with-deps chromium
+          # Les miroirs Ubuntu du runner expirent parfois (« Could not wait for server fd », code 100) : délais courts, réessais d'apt
+          # puis jusqu'à trois essais, au lieu d'échouer tout le CD pour un paquet de polices.
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99reessais >/dev/null
+          for essai in 1 2 3; do
+            npx playwright install --with-deps chromium && break
+            [ "$essai" = 3 ] && { echo "::error::Installation de Chromium impossible après 3 essais"; exit 1; }
+            echo "::warning::Installation de Chromium échouée (essai $essai sur 3), nouvel essai dans 20 s"; sleep 20
+          done
           npx playwright test
 
       - name: Lighthouse (performance, accessibilité, bonnes pratiques, référencement)

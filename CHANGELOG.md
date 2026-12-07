@@ -4,6 +4,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 
 ## [Non publié]
 
+### Ajouté
+- SonarQube local facultatif : service `sonarqube` (profil `sonar`, port 9000 lié à 127.0.0.1) et script `scripts/sonar-local.sh` qui le démarre, crée le projet, construit les services et le site avec leur couverture puis envoie l'analyse. La mesure de référence reste SonarQube Cloud.
+
+### Corrigé
+- CD de staging : réessais à l'installation de Chromium pour Playwright, dont l'échec (miroirs Ubuntu du runner qui expirent) faisait tomber le CD avant tout test.
+
 ## [1.7.0] - 2026-12-01
 
 Indicateur 2 de la qualité (dette, duplication) mesuré par SonarQube Cloud, porte qualité avant la production et correctif de l'image du site, qui débloque la CI.

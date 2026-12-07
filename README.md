@@ -59,10 +59,10 @@ Hébergement cible en Europe et feuille de route (enchères et diffusion des pro
 - [Analyse de sécurité de la V1 et registre des vulnérabilités](docs/13-analyse-securite.md)
 - [Test de charge (indicateur 3)](docs/14-test-de-charge.md)
 - [Soutenance : trame, notes et questions](docs/soutenance/support.md)
-- [Audit du projet (14/11/2026)](docs/audit/audit-2026-11-14.md)
+- Audits du projet : [14/11/2026](docs/audit/audit-2026-11-14.md) · [01/12/2026](docs/audit/audit-2026-12-01.md)
 - [Suivi d'avancement](docs/suivi-avancement.md)
 - [Contribuer : branches, commits, versions](CONTRIBUTING.md) · [Sécurité](SECURITY.md) · [Journal des modifications](CHANGELOG.md)
-- [ADR-001 : choix microservices](docs/adr/ADR-001-microservices.md) · [ADR-002 : front-end web (révisé)](docs/adr/ADR-002-front-end.md) · [ADR-003 : Gateway API](docs/adr/ADR-003-gateway-api.md) · [ADR-004 : service communautaire](docs/adr/ADR-004-service-communaute.md) · [ADR-005 : discussions par relevé périodique](docs/adr/ADR-005-discussions-releve-periodique.md) · [ADR-006 : service éditorial, hébergement UE, feuille de route](docs/adr/ADR-006-service-editorial-hebergement-feuille-de-route.md)
+- [ADR-001 : choix microservices](docs/adr/ADR-001-microservices.md) · [ADR-002 : front-end web (révisé)](docs/adr/ADR-002-front-end.md) · [ADR-003 : Gateway API](docs/adr/ADR-003-gateway-api.md) · [ADR-004 : service communautaire](docs/adr/ADR-004-service-communaute.md) · [ADR-005 : discussions par relevé périodique](docs/adr/ADR-005-discussions-releve-periodique.md) · [ADR-006 : service éditorial, hébergement UE, feuille de route](docs/adr/ADR-006-service-editorial-hebergement-feuille-de-route.md) · [ADR-007 : images des produits](docs/adr/ADR-007-images-des-produits.md)
 - [Contrat OpenAPI](docs/api/openapi.yaml) · [Collection Bruno](docs/api/bruno/) · [Script de démonstration](docs/demo/script-demo.md)
 - [Protocoles d'expérimentation](docs/experimentations/) · [Synthèse adoption / rejet](docs/experimentations/synthese.md)
 
@@ -75,9 +75,11 @@ cd infra && docker compose --profile app up -d --build
 # API : catalogue http://localhost:8081, commandes :8082, stock :8083, communauté :8084, éditions :8085 (ports liés à 127.0.0.1)
 # Keycloak http://localhost:8080 (admin / KEYCLOAK_ADMIN_PASSWORD) · RabbitMQ http://localhost:15672
 # Prometheus http://localhost:9090 · Grafana http://localhost:3000 (tableau de bord « PME — RED des microservices »)
+# Facultatif : SonarQube local http://localhost:9000, démarré et alimenté par scripts/sonar-local.sh (voir ci-dessous)
 ```
 Comptes de test du royaume `pme` (mots de passe dans `infra/.env`) : `alice` et `carol` (CUSTOMER), `bob` (sans rôle), `admin-pme` (ADMIN). Tout visiteur peut aussi créer son compte client (« Créer un compte ») ; après une mise à jour, recréer Keycloak une fois : `docker compose up -d --force-recreate keycloak`.
 Sans `--profile app`, seules les dépendances démarrent (pour lancer les services depuis l'IDE).
+**SonarQube en local (facultatif)** : `bash scripts/sonar-local.sh` démarre un serveur SonarQube Community Build sur le port 9000, construit les 5 services et le site avec leur couverture, puis y envoie l'analyse ; `--sans-tests` va plus vite sans couverture, `--arret` arrête le serveur. Le mot de passe de `admin` est `SONARQUBE_ADMIN_PASSWORD` dans `infra/.env`. Dans un Codespace, le port 9000 se retrouve dans l'onglet « Ports ». Ce serveur sert à explorer les résultats : la mesure de l'indicateur 2 reste celle de SonarQube Cloud, faite par la CI.
 Pour travailler sur le site : `cd frontend && npm ci && npm run dev` (http://localhost:5173, à la place du conteneur `web-frontend` ; voir [`frontend/README.md`](frontend/README.md)).
 
 **Dans un GitHub Codespace**, les conteneurs ne sont pas sur votre poste : `localhost` ne répond pas dans le navigateur. Le site passe alors par l'adresse publique du Codespace, et Keycloak est relayé par le site sur la même adresse :
