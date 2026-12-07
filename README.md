@@ -59,10 +59,10 @@ Hébergement cible en Europe et feuille de route (enchères et diffusion des pro
 - [Analyse de sécurité de la V1 et registre des vulnérabilités](docs/13-analyse-securite.md)
 - [Test de charge (indicateur 3)](docs/14-test-de-charge.md)
 - [Soutenance : trame, notes et questions](docs/soutenance/support.md)
-- [Audit du projet (14/11/2026)](docs/audit/audit-2026-11-14.md)
+- Audits du projet : [14/11/2026](docs/audit/audit-2026-11-14.md) · [01/12/2026](docs/audit/audit-2026-12-01.md)
 - [Suivi d'avancement](docs/suivi-avancement.md)
 - [Contribuer : branches, commits, versions](CONTRIBUTING.md) · [Sécurité](SECURITY.md) · [Journal des modifications](CHANGELOG.md)
-- [ADR-001 : choix microservices](docs/adr/ADR-001-microservices.md) · [ADR-002 : front-end web (révisé)](docs/adr/ADR-002-front-end.md) · [ADR-003 : Gateway API](docs/adr/ADR-003-gateway-api.md) · [ADR-004 : service communautaire](docs/adr/ADR-004-service-communaute.md) · [ADR-005 : discussions par relevé périodique](docs/adr/ADR-005-discussions-releve-periodique.md) · [ADR-006 : service éditorial, hébergement UE, feuille de route](docs/adr/ADR-006-service-editorial-hebergement-feuille-de-route.md)
+- [ADR-001 : choix microservices](docs/adr/ADR-001-microservices.md) · [ADR-002 : front-end web (révisé)](docs/adr/ADR-002-front-end.md) · [ADR-003 : Gateway API](docs/adr/ADR-003-gateway-api.md) · [ADR-004 : service communautaire](docs/adr/ADR-004-service-communaute.md) · [ADR-005 : discussions par relevé périodique](docs/adr/ADR-005-discussions-releve-periodique.md) · [ADR-006 : service éditorial, hébergement UE, feuille de route](docs/adr/ADR-006-service-editorial-hebergement-feuille-de-route.md) · [ADR-007 : images des produits](docs/adr/ADR-007-images-des-produits.md)
 - [Contrat OpenAPI](docs/api/openapi.yaml) · [Collection Bruno](docs/api/bruno/) · [Script de démonstration](docs/demo/script-demo.md)
 - [Protocoles d'expérimentation](docs/experimentations/) · [Synthèse adoption / rejet](docs/experimentations/synthese.md)
 
