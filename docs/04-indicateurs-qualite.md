@@ -12,7 +12,7 @@
 | # | Mesure | Statut | Preuve |
 |---|---|---|---|
 | 1 | Couverture des lignes ≥ 80 % sur les 5 services, contrôlée à chaque build ; site web (01/12) : **96,3 %** des lignes, 88,5 % des branches (99,7 % le 16/11, avant la refonte de l'interface) | ✅ tenu | Jobs « Build et tests » et « Front-end », résumés « Indicateur 1 » |
-| 2 | Mesuré depuis le 01/12/2026 : Un seul projet SonarQube Cloud pour le dépôt (5 services et site). Analyse de `develop` du 01/12/2026 (339d561, 269 fichiers) : Quality Gate **vert**, dette **0,0 %**, duplication **1,9 %**, couverture **95,0 %**. Seuils vérifiés à chaque release sur `main`. Blocage démontré : cas 5 de E2 (duplication 43,5 %, PR #141) | ✅ tenu | `sonar.yml`, `release.yml` / `qualite`, PR #139 à #142 |
+| 2 | Mesuré depuis le 01/12/2026 : Un seul projet SonarQube Cloud pour le dépôt (5 services et site). Analyse de `develop` du 01/12/2026 (688491d, 269 fichiers) : Quality Gate **vert**, dette **0,0 %**, duplication **1,9 %**, couverture **95,0 %**. Seuils vérifiés à chaque release sur `main`. Blocage démontré : cas 5 de E2 (duplication 43,5 %, PR #141) | ✅ tenu | `sonar.yml`, `release.yml` / `qualite`, PR #139 à #142 |
 | 3 | Palier nominal : p95 **7 ms**, **0 %** d'erreurs (63 req/s) ; stress : p95 93 ms, 0 % à 1 904 req/s | ✅ tenu | `docs/14-test-de-charge.md` |
 | 4 | **0** vulnérabilité critique ou haute corrigeable non traitée ; 8 hautes sans correctif du système de base sous exception datée | ✅ tenu | `docs/13-analyse-securite.md` |
 
