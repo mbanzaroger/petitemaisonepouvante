@@ -87,6 +87,17 @@ else
     "(cd infra && docker compose --profile app up -d --force-recreate keycloak)"
 fi
 
+# Les adresses du jeton, des clés et du profil doivent être celles que voit le navigateur. Sans en-tête « Host » forcé, comme
+# le relais de Codespaces qui transmet « localhost:5173 » : sinon la connexion échoue sans message précis.
+if [ -n "$emetteur" ]; then
+  jeton=$(curl -fsS "$decouverte" 2>/dev/null | sed -n 's/.*"token_endpoint":"\([^"]*\)".*/\1/p')
+  case "$jeton" in
+    "$keycloak"/*) succes "adresse d'échange du jeton : $jeton" ;;
+    *) echec "adresse d'échange du jeton « $jeton » hors de « $keycloak » (connexion impossible depuis le navigateur)" \
+         "(cd infra && docker compose --profile app up -d --force-recreate keycloak)" ;;
+  esac
+fi
+
 # Le royaume doit accepter le retour vers le site après connexion (sinon « Invalid parameter: redirect_uri »).
 base_auth=${decouverte%/.well-known/openid-configuration}
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $hote" \
