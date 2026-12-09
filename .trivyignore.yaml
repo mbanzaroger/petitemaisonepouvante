@@ -9,3 +9,14 @@ misconfigurations:
       14/11/2026 — Keycloak de staging en mode développement (start-dev) écrit dans son répertoire
       d'installation au démarrage : système de fichiers en lecture seule impossible. Remédiation (plan J4) :
       image Keycloak optimisée (kc.sh build) en mode « start », avec /tmp et /opt/keycloak/data en volumes.
+
+vulnerabilities:
+  - id: CVE-2026-136270
+    statement: >-
+      09/12/2026 — libc-bin 2.41-12+deb13u5 dans l'image distroless java21-debian13 : variable d'environnement
+      OUTPUT_CHARSET non assainie (sévérité outil : haute). Debian a publié le correctif (2.41-12+deb13u6), pas encore
+      repris par l'image distroless. Mesure compensatoire : image sans shell, utilisateur non root, variables
+      d'environnement fixées par le déploiement et jamais par une requête. Remédiation (R-04) : reconstruire les images
+      dès que distroless embarque u6. Exception de 7 jours (délai Haute, politique de sécurité §6) : expirée le
+      16/12/2026, le scan redevient bloquant.
+    expired_at: 2026-12-16
