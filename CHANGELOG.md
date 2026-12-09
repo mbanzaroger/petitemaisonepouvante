@@ -6,6 +6,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 
 ### Ajouté
 - SonarQube local facultatif : service `sonarqube` (profil `sonar`, port 9000 lié à 127.0.0.1) et script `scripts/sonar-local.sh` qui le démarre, crée le projet, construit les services et le site avec leur couverture puis envoie l'analyse. La mesure de référence reste SonarQube Cloud.
+- Codespaces : `.devcontainer/devcontainer.json` étiquette les ports de l'onglet « Ports » avec le nom du service (site web, Keycloak, les cinq services, leurs bases PostgreSQL, RabbitMQ, Grafana, Prometheus, SonarQube).
 
 ### Corrigé
 - CD de staging : réessais à l'installation de Chromium pour Playwright, dont l'échec (miroirs Ubuntu du runner qui expirent) faisait tomber le CD avant tout test.
