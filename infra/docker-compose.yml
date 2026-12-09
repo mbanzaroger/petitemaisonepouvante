@@ -84,7 +84,9 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Lancez infra/init-env.sh}
       # Adresse vue par le navigateur : http://localhost:8080 en local, l'adresse du site en mode Codespaces
       KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Pas de KC_HOSTNAME_BACKCHANNEL_DYNAMIC ici : les services lisent les clés sur http://keycloak:8080 (JWT_JWK_SET_URI),
+      # et en mode Codespaces le relais transmet l'hôte « localhost:5173 » : avec l'option, Keycloak annonçait le jeton, les
+      # clés et le profil sur http://localhost:5173, injoignable depuis le navigateur (« le service d'authentification ne répond pas »).
       KC_HEALTH_ENABLED: "true"
       # Mots de passe des comptes de test, injectés dans le royaume importé (placeholders ${...})
       PME_ALICE_PASSWORD: ${PME_ALICE_PASSWORD:?Lancez infra/init-env.sh}
@@ -125,6 +127,24 @@ services:
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports: ["127.0.0.1:3000:3000"]
     depends_on: [prometheus]
+
+  # SonarQube Community Build local, optionnel (profil « sonar », environ 2 Go de mémoire) : explorer les résultats d'une
+  # analyse locale, sans passer par internet. La mesure de référence (indicateur 2) reste celle de SonarQube Cloud.
+  # Édition Community : branche principale seulement. Remplir avec scripts/sonar-local.sh (mot de passe : SONARQUBE_ADMIN_PASSWORD).
+  # Les paramètres Elasticsearch évitent de modifier vm.max_map_count, impossible dans un Codespace.
+  sonarqube:
+    image: sonarqube:26.1.0.118079-community
+    profiles: ["sonar"]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+      SONAR_SEARCH_JAVAADDITIONALOPTS: "-Dnode.store.allow_mmap=false"
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-extensions:/opt/sonarqube/extensions
+      - sonarqube-logs:/opt/sonarqube/logs
+    ports: ["127.0.0.1:9000:9000"]
 
   catalog-service:
     <<: *service
@@ -224,3 +244,8 @@ services:
     command: ["--nginx.scrape-uri=http://127.0.0.1:8081/stub_status", "--web.listen-address=:9113"]
     depends_on:
       web-frontend: { condition: service_started }
+
+volumes:
+  sonarqube-data:
+  sonarqube-extensions:
+  sonarqube-logs:

@@ -1,0 +1,23 @@
+{
+  "name": "La Petite Maison de l'Épouvante",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "portsAttributes": {
+    "5173": { "label": "Site web (point d'entrée)" },
+    "8080": { "label": "Keycloak (interne, relayé par le site)" },
+    "8081": { "label": "catalog-service" },
+    "8082": { "label": "order-service" },
+    "8083": { "label": "stock-service" },
+    "8084": { "label": "community-service" },
+    "8085": { "label": "editorial-service" },
+    "5433": { "label": "PostgreSQL catalogue" },
+    "5434": { "label": "PostgreSQL commandes" },
+    "5435": { "label": "PostgreSQL stock" },
+    "5436": { "label": "PostgreSQL communauté" },
+    "5437": { "label": "PostgreSQL rédaction" },
+    "5672": { "label": "RabbitMQ (AMQP)" },
+    "15672": { "label": "RabbitMQ (console)" },
+    "3000": { "label": "Grafana" },
+    "9090": { "label": "Prometheus" },
+    "9000": { "label": "SonarQube (profil sonar)" }
+  }
+}
