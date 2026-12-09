@@ -84,7 +84,9 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Lancez infra/init-env.sh}
       # Adresse vue par le navigateur : http://localhost:8080 en local, l'adresse du site en mode Codespaces
       KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Pas de KC_HOSTNAME_BACKCHANNEL_DYNAMIC ici : les services lisent les clés sur http://keycloak:8080 (JWT_JWK_SET_URI),
+      # et en mode Codespaces le relais transmet l'hôte « localhost:5173 » : avec l'option, Keycloak annonçait le jeton, les
+      # clés et le profil sur http://localhost:5173, injoignable depuis le navigateur (« le service d'authentification ne répond pas »).
       KC_HEALTH_ENABLED: "true"
       # Mots de passe des comptes de test, injectés dans le royaume importé (placeholders ${...})
       PME_ALICE_PASSWORD: ${PME_ALICE_PASSWORD:?Lancez infra/init-env.sh}

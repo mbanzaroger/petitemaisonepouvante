@@ -8,6 +8,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 - SonarQube local facultatif : service `sonarqube` (profil `sonar`, port 9000 lié à 127.0.0.1) et script `scripts/sonar-local.sh` qui le démarre, crée le projet, construit les services et le site avec leur couverture puis envoie l'analyse. La mesure de référence reste SonarQube Cloud.
 
 ### Corrigé
+- Connexion impossible dans un GitHub Codespace (« le service d'authentification ne répond pas ») : Keycloak annonçait l'adresse d'échange du jeton, des clés et du profil sur `http://localhost:5173`, injoignable depuis le navigateur, parce que le relais de Codespaces transmet l'hôte `localhost:5173` et que l'option `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` déduisait ces adresses de la requête. L'option est retirée du `docker-compose.yml` (les services lisent les clés sur `http://keycloak:8080`) et `infra/diagnostic.sh` vérifie désormais l'adresse du jeton.
 - CD de staging : réessais à l'installation de Chromium pour Playwright, dont l'échec (miroirs Ubuntu du runner qui expirent) faisait tomber le CD avant tout test.
 
 ## [1.7.0] - 2026-12-01
