@@ -70,8 +70,8 @@ Repères de temps : diapositive 9 terminée à **13:00** au plus tard ; démonst
 ## 4. Avant le jour J
 
 - [x] Publier les releases v0.5.0, v0.6.0 et v1.0.0 (16/11/2026).
-- [ ] Publier la release v1.1.0 (site web) et approuver son passage en production.
-- [ ] Activer SonarQube Cloud (#32) pour présenter l'indicateur 2 mesuré.
+- [x] Publier les releases du site web (v1.1.0 à v1.7.0) ; la v1.7.0 a été approuvée en production le 01/12/2026.
+- [x] Activer SonarQube Cloud (#32) : indicateur 2 mesuré, Quality Gate bloquant (01/12/2026).
 - [ ] Deux répétitions chronométrées (#41), la seconde devant un tiers qui pose les questions du §3.
 - [ ] Enregistrer la vidéo de secours de la démonstration complète (#41) et la garder hors ligne.
 - [ ] La veille : lancer le CD staging avec la case « charge » pour disposer d'un run de référence récent.

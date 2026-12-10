@@ -22,11 +22,17 @@ Les jalons J3 et J4 sont livrés avec plus de dix semaines d'avance sur le rétr
 2. à l'activation de SonarQube Cloud (#32), pour présenter l'indicateur 2 mesuré ;
 3. aux actions P2 du plan de remédiation les moins coûteuses (R-07 routage des alertes, R-01 limitation de débit du catalogue), si elles n'exposent pas la démonstration à un risque : gel des changements maintenu à partir du 22/02/2027.
 
-Écart à signaler : SonarQube Cloud, prévu en S5 avec US1 et US2, attend l'action du Lead Dev ; l'indicateur 2 n'est donc pas encore mesuré.
+Écart signalé à l'époque : SonarQube Cloud attendait l'action du Lead Dev. **Résolu le 01/12/2026** (#139, #142, #143) : l'indicateur 2 est mesuré et le Quality Gate est bloquant.
 
 ## Point d'avancement du 16/11/2026
 
 Après vérification du backend, l'utilisateur a relevé l'absence d'interface. Arbitrage de périmètre : l'ADR-002 est révisé et le **site web minimal** (#92) est livré dans la journée, sur la marge gagnée en J3 et J4, sans toucher aux services : SPA React sécurisée (PKCE, jetons en mémoire, CSP stricte) et accessible, tests unitaires et de bout en bout, contrôles axe et ZAP à chaque déploiement. La démonstration de la soutenance passe désormais par le site ; la collection Bruno reste le plan B et sert aux cas d'erreur (401, 403, 404). Nouvelle action de remédiation : audit RGAA manuel avant mise en ligne (R-13).
+
+## Point d'avancement du 10/12/2026
+
+Le POC est livré jusqu'à la v1.7.0 (01/12/2026) : 22 user stories, 14 versions publiées, CI et CodeQL verts sur `main` et `develop`. Les jalons J2, J3 et J4 sont terminés. Le détail, consigne par consigne, est dans [`docs/audit/audit-2026-12-10.md`](audit/audit-2026-12-10.md) : score technique de 73 %, toutes les exigences minimales du CESI couvertes.
+
+Reste : répétitions chronométrées et vidéo de secours (#41), durcissement de l'IAM (R-02 et correctifs rapides du royaume), actions P2 et P3 du plan de remédiation, rangement des pull requests et des jalons.
 
 ## Rétroplanning — soutenance le vendredi 26/02/2027
 

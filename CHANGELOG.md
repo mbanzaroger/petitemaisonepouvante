@@ -7,8 +7,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 ### Ajouté
 - SonarQube local facultatif : service `sonarqube` (profil `sonar`, port 9000 lié à 127.0.0.1) et script `scripts/sonar-local.sh` qui le démarre, crée le projet, construit les services et le site avec leur couverture puis envoie l'analyse. La mesure de référence reste SonarQube Cloud.
 - Codespaces : `.devcontainer/devcontainer.json` étiquette les ports de l'onglet « Ports » avec le nom du service (site web, Keycloak, les cinq services, leurs bases PostgreSQL, RabbitMQ, Grafana, Prometheus, SonarQube).
+- Audit de fond du 10/12/2026 (`docs/audit/audit-2026-12-10.md`) : état du projet en face des consignes du CESI (phases, 9 compétences, soutenance), score de 73 % sur 54 contrôles, reste à faire par priorité et calendrier jusqu'à la soutenance.
 
 ### Corrigé
+- Documentation périmée : liste « Avant le jour J » du support de soutenance (v1.1.0 et SonarQube Cloud, faits) et point d'avancement de `docs/suivi-avancement.md`.
 - Connexion impossible dans un GitHub Codespace (« le service d'authentification ne répond pas ») : Keycloak annonçait l'adresse d'échange du jeton, des clés et du profil sur `http://localhost:5173`, injoignable depuis le navigateur, parce que le relais de Codespaces transmet l'hôte `localhost:5173` et que l'option `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` déduisait ces adresses de la requête. L'option est retirée du `docker-compose.yml` (les services lisent les clés sur `http://keycloak:8080`) et `infra/diagnostic.sh` vérifie désormais l'adresse du jeton.
 - CD de staging : réessais à l'installation de Chromium pour Playwright, dont l'échec (miroirs Ubuntu du runner qui expirent) faisait tomber le CD avant tout test.
 
