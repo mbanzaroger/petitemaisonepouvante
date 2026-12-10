@@ -7,6 +7,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnage :
 ### Ajouté
 - SonarQube local facultatif : service `sonarqube` (profil `sonar`, port 9000 lié à 127.0.0.1) et script `scripts/sonar-local.sh` qui le démarre, crée le projet, construit les services et le site avec leur couverture puis envoie l'analyse. La mesure de référence reste SonarQube Cloud.
 - Codespaces : `.devcontainer/devcontainer.json` étiquette les ports de l'onglet « Ports » avec le nom du service (site web, Keycloak, les cinq services, leurs bases PostgreSQL, RabbitMQ, Grafana, Prometheus, SonarQube).
+- Grafana : tableau de bord « PME — Indicateurs de qualité (KPI) » (`pme-kpi`) : indicateur 3 en direct avec ses objectifs (p95 < 300 ms, erreurs < 1 %), disponibilité, fiabilité de la saga (taux de confirmation et d'annulation), capacité des services (mémoire, processeur, pool de connexions, ramasse-miettes) et rappel daté des indicateurs 1, 2 et 4 mesurés par la CI.
 
 ### Corrigé
 - Connexion impossible dans un GitHub Codespace (« le service d'authentification ne répond pas ») : Keycloak annonçait l'adresse d'échange du jeton, des clés et du profil sur `http://localhost:5173`, injoignable depuis le navigateur, parce que le relais de Codespaces transmet l'hôte `localhost:5173` et que l'option `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` déduisait ces adresses de la requête. L'option est retirée du `docker-compose.yml` (les services lisent les clés sur `http://keycloak:8080`) et `infra/diagnostic.sh` vérifie désormais l'adresse du jeton.

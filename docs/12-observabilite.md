@@ -13,7 +13,7 @@
 | Profondeur des files RabbitMQ | Plugin `rabbitmq_prometheus`, point `/metrics/detailed` | `infra/monitoring/prometheus.yml`, `k8s/monitoring/servicemonitors.yaml` |
 | Logs corrélés | `X-Correlation-Id` → MDC → motif de log `[service,correlationId]`, propagé en REST et dans les messages | `CorrelationIdFilter`, `CatalogClient`, `OutboxPublisher`, listeners |
 | Alertes | 6 règles Prometheus, **testées en CI** avec `promtool test rules` | `infra/monitoring/alerts.yml`, `alerts.test.yml` |
-| Tableau de bord | Grafana `pme-red`, provisionné sans clic | `infra/monitoring/grafana/dashboards/pme-red.json` |
+| Tableaux de bord | Grafana `pme-red` (RED et saga) et `pme-kpi` (indicateurs de qualité), provisionnés sans clic | `infra/monitoring/grafana/dashboards/pme-red.json`, `pme-kpi.json` |
 | Site web (17/11/2026) | Journaux d'accès nginx en JSON ; `stub_status` lu par le sidecar `nginx-prometheus-exporter` ; `X-Correlation-Id` (`web-…`) envoyé à chaque appel du navigateur | `frontend/nginx/`, `k8s/base/web-frontend.yaml`, `frontend/src/api/client.ts` |
 
 **Source unique** : règles et tableau de bord sont versionnés une seule fois dans `infra/monitoring/`. Docker compose les monte tels quels en local ; sur Kubernetes, `k8s/monitoring/install.sh` convertit `alerts.yml` en `PrometheusRule` et charge le tableau de bord dans un ConfigMap lu par Grafana. Le poste du développeur et le staging affichent donc exactement les mêmes indicateurs.
@@ -97,6 +97,19 @@ Les compteurs métier ne bougent **qu'après validation de la transaction** (`Tr
 | Site web (nginx) | Requêtes servies par seconde, connexions actives |
 | Espace communautaire | Annonces et propositions (par heure), messages par canal (par minute), signalements en attente |
 | Éditions | Ventes de numéros et d'abonnements (par jour), pages lues par type d'accès (par heure), articles publiés sur 7 jours |
+
+### Tableau de bord « PME — Indicateurs de qualité (KPI) »
+
+Il se charge avec le précédent (docker compose comme Kubernetes : `install.sh` charge tout le dossier) et s'ouvre depuis le lien en haut de `pme-red`. Il regroupe les indicateurs de `docs/04-indicateurs-qualite.md` et les mesures d'exploitation qui les expliquent.
+
+| Section | Panneaux |
+|---|---|
+| Indicateur 3 | Latence p95 globale (vert sous 200 ms, rouge à 300 ms), taux d'erreur 5xx (rouge à 1 %), disponibilité des services, débit total ; latence p95 et taux d'erreur par service avec la ligne d'objectif |
+| Saga de commande | Commandes passées sur 24 h, taux de confirmation et taux d'annulation sur 1 h (le seuil rouge de l'annulation reprend l'alerte `TauxAnnulationEleve`), durée de saga p95 |
+| Capacité et ressources | Mémoire JVM en % du maximum, processeur, connexions à la base en % du pool HikariCP, temps de pauses du ramasse-miettes (métriques standard de Micrometer) |
+| Indicateurs 1, 2 et 4 | Tableau daté : couverture, dette, duplication et vulnérabilités sont mesurées par la CI (JaCoCo, Vitest, SonarQube Cloud, Trivy, CodeQL, ZAP), pas par Prometheus. Les valeurs sont celles de `docs/04` au 01/12/2026, avec les liens vers SonarQube Cloud et les alertes de sécurité |
+
+Un panneau « taux » reste vide, avec un texte explicite, tant qu'il n'y a ni trafic ni commande : il n'affiche jamais un 0 % trompeur.
 
 ## 5. Alertes
 
