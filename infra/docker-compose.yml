@@ -239,7 +239,7 @@ services:
   # Exporteur Prometheus du site : partage le réseau du conteneur web-frontend pour lire stub_status en local.
   web-frontend-exporter:
     <<: *service
-    image: nginx/nginx-prometheus-exporter:1.5.3
+    image: nginx/nginx-prometheus-exporter:1.5.5
     network_mode: "service:web-frontend"
     command: ["--nginx.scrape-uri=http://127.0.0.1:8081/stub_status", "--web.listen-address=:9113"]
     depends_on:
