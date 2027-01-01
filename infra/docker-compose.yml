@@ -75,7 +75,7 @@ services:
     healthcheck: { test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"], interval: 10s, retries: 12 }
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2
+    image: quay.io/keycloak/keycloak:26.8.4-2
     command: ["start-dev", "--import-realm"]
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
